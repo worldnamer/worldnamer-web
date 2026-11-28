@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getDailyLog, type DailyLogField } from '@/api/dailyLogs'
 import { DailyLogAnswer } from '@/components/DailyLogAnswer'
-import { formatDueDate, toIso } from '@/lib/isoDate'
+import { DailyLogDayNav } from '@/components/DailyLogDayNav'
+import { toIso } from '@/lib/isoDate'
 
 // The four Daily Log prompts, in the order they appear on the card.
 const prompts: { field: DailyLogField; label: string }[] = [
@@ -12,13 +13,15 @@ const prompts: { field: DailyLogField; label: string }[] = [
   { field: 'struggling_with', label: "One thing I'm struggling with today is..." },
 ]
 
-// The Daily Log card header: the title and today's date. The day is read once, when the card mounts, so a page left
-// open past midnight keeps the day it loaded on, as tasks does. Nothing in the header is clickable.
+// The Daily Log card. It opens on today, which is read once when the card mounts, so a page left open past midnight
+// keeps the day it loaded on. The header's controls move the card between days, and each day's answers are loaded
+// and saved separately.
 export function DailyLogCard() {
   const [today] = useState(() => toIso(new Date()))
+  const [selected, setSelected] = useState(today)
   const { data, isError } = useQuery({
-    queryKey: ['daily_logs', today],
-    queryFn: () => getDailyLog(today),
+    queryKey: ['daily_logs', selected],
+    queryFn: () => getDailyLog(selected),
     retry: false,
   })
 
@@ -28,10 +31,7 @@ export function DailyLogCard() {
         <h2 id="daily-log-heading" className="font-display text-xl tracking-wide">
           Daily Log
         </h2>
-        <time dateTime={today} className="text-sm text-muted-foreground">
-          {/* 'Nov 28', the short form Tasks and Habits use. Today is always in the current year, so no year shows. */}
-          {formatDueDate(today, Number(today.slice(0, 4)))}
-        </time>
+        <DailyLogDayNav selected={selected} today={today} onSelect={setSelected} />
       </div>
       <div className="flex flex-col gap-4 py-3">
         {isError ? (
@@ -40,7 +40,13 @@ export function DailyLogCard() {
           </p>
         ) : data ? (
           prompts.map(({ field, label }) => (
-            <DailyLogAnswer key={field} date={today} field={field} label={label} saved={data[field]} />
+            <DailyLogAnswer
+              key={`${selected}:${field}`}
+              date={selected}
+              field={field}
+              label={label}
+              saved={data[field]}
+            />
           ))
         ) : (
           <p className="text-muted-foreground">Loading daily log...</p>

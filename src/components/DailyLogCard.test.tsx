@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { clearAccessToken, setAccessToken } from '@/auth/tokenStore'
@@ -65,4 +66,37 @@ it('shows an error when the daily log cannot be loaded', async () => {
   expect(await screen.findByRole('alert')).toBeTruthy()
   expect(screen.getByRole('alert').textContent).toBe("Couldn't load the daily log. Try reloading the page.")
   expect(screen.queryByRole('textbox')).toBeNull()
+})
+
+it("moves the card to the day before, showing that day's saved answers and date", async () => {
+  server.use(...dailyLogsHandlers({ '2026-11-27': { yesterday: 'Earlier.' } }))
+  renderCard()
+  const user = userEvent.setup()
+
+  const region = screen.getByRole('region', { name: 'Daily Log' })
+  await user.click(within(region).getByRole('button', { name: 'Previous day' }))
+
+  await waitFor(() => expect(screen.getByText('Nov 27')).toBeTruthy())
+  await waitFor(() =>
+    expect((screen.getByRole('textbox', { name: 'Yesterday, I...' }) as HTMLTextAreaElement).value).toBe('Earlier.'),
+  )
+})
+
+it('moves forward again to today, where Next day is disabled', async () => {
+  server.use(...dailyLogsHandlers({ '2026-11-28': { yesterday: 'Today.' }, '2026-11-27': { yesterday: 'Earlier.' } }))
+  renderCard()
+  const user = userEvent.setup()
+
+  const region = screen.getByRole('region', { name: 'Daily Log' })
+  await user.click(within(region).getByRole('button', { name: 'Previous day' }))
+  await waitFor(() =>
+    expect((screen.getByRole('textbox', { name: 'Yesterday, I...' }) as HTMLTextAreaElement).value).toBe('Earlier.'),
+  )
+
+  await user.click(within(region).getByRole('button', { name: 'Next day' }))
+  await waitFor(() => expect(screen.getByText('Nov 28')).toBeTruthy())
+  await waitFor(() =>
+    expect((screen.getByRole('textbox', { name: 'Yesterday, I...' }) as HTMLTextAreaElement).value).toBe('Today.'),
+  )
+  expect(within(region).getByRole('button', { name: 'Next day' })).toBeDisabled()
 })
