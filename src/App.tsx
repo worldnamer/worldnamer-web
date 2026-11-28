@@ -6,6 +6,7 @@ import { Privacy } from './pages/Privacy'
 import { Recipes } from './pages/Recipes'
 import { Resume } from './pages/Resume'
 import { Settings } from './pages/Settings'
+import { Work } from './pages/Work'
 import { YouTube } from './pages/YouTube'
 
 function App() {
@@ -18,6 +19,7 @@ function App() {
         <Route path="/recipes" element={<Recipes />} />
         <Route path="/recipes/:id" element={<Recipes />} />
         <Route path="/youtube" element={<YouTube />} />
+        <Route path="/work" element={<Work />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
