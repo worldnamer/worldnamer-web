@@ -35,7 +35,7 @@ it('shows the Daily Log heading and the current date', () => {
 
   expect(screen.getByRole('region', { name: 'Daily Log' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Daily Log' })).toBeTruthy()
-  expect(screen.getByText('Saturday, November 28, 2026')).toBeTruthy()
+  expect(screen.getByText('Nov 28')).toBeTruthy()
 })
 
 it('shows the four prompts in order with the saved answers', async () => {

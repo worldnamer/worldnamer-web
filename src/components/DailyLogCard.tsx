@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getDailyLog, type DailyLogField } from '@/api/dailyLogs'
 import { DailyLogAnswer } from '@/components/DailyLogAnswer'
-import { formatLongDate, toIso } from '@/lib/isoDate'
+import { formatDueDate, toIso } from '@/lib/isoDate'
 
 // The four Daily Log prompts, in the order they appear on the card.
 const prompts: { field: DailyLogField; label: string }[] = [
@@ -29,7 +29,8 @@ export function DailyLogCard() {
           Daily Log
         </h2>
         <time dateTime={today} className="text-sm text-muted-foreground">
-          {formatLongDate(today)}
+          {/* 'Nov 28', the short form Tasks and Habits use. Today is always in the current year, so no year shows. */}
+          {formatDueDate(today, Number(today.slice(0, 4)))}
         </time>
       </div>
       <div className="flex flex-col gap-4 py-3">

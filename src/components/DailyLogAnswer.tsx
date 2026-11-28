@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useId, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { updateDailyLog, type DailyLog, type DailyLogField } from '@/api/dailyLogs'
 import { refusal } from '@/lib/refusal'
 
@@ -20,6 +20,16 @@ export function DailyLogAnswer(props: {
   const lastSaved = useRef(saved)
   // The message under the box when the last save failed. The draft stays as typed, so the next blur tries again.
   const [error, setError] = useState<string | null>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
+
+  // The box is as tall as its text. The CSS clamps that to between one and four lines, and to four while focused.
+  // Measured in script rather than with field-sizing: content, which not every browser supports.
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`
+  }, [draft])
 
   // Saves with the same scope run one after another, in order, so the last answer typed for this box wins.
   const save = useMutation({
@@ -49,12 +59,13 @@ export function DailyLogAnswer(props: {
         {label}
       </label>
       <textarea
+        ref={box}
         id={id}
-        rows={4}
+        rows={1}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={saveOnBlur}
-        className="min-h-24 w-full resize-y rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="max-h-[calc(4lh+1rem+2px)] w-full resize-none overflow-y-auto rounded-md border border-border bg-transparent px-3 py-2 text-sm outline-none focus:min-h-[calc(4lh+1rem+2px)] focus-visible:ring-[3px] focus-visible:ring-ring/50"
       />
       {error && (
         <p role="alert" className="text-sm text-destructive">
