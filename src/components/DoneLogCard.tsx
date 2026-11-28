@@ -6,6 +6,8 @@ import { formatDueDate, toIso } from '@/lib/isoDate'
 // keeps the day it loaded on. Each line is one day's entry, listed oldest first.
 export function DoneLogCard() {
   const [today] = useState(() => toIso(new Date()))
+  // Set when a line cannot be added; cleared as the next add starts.
+  const [error, setError] = useState<string | null>(null)
 
   return (
     <section aria-labelledby="done-log-heading" className="w-full">
@@ -17,8 +19,13 @@ export function DoneLogCard() {
           {formatDueDate(today, Number(today.slice(0, 4)))}
         </time>
       </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
       <div className="py-3">
-        <DoneLogLines date={today} />
+        <DoneLogLines date={today} onError={setError} />
       </div>
     </section>
   )
