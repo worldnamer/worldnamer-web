@@ -1,5 +1,6 @@
 import { useSession } from '@/auth/useSession'
 import { DailyLogCard } from '@/components/DailyLogCard'
+import { DoneLogCard } from '@/components/DoneLogCard'
 import { FocusTimerCard } from '@/components/FocusTimerCard'
 import { NotFound } from './NotFound'
 
@@ -15,8 +16,9 @@ export function Work() {
       <div className="flex w-full flex-col gap-4 sm:gap-6 lg:order-last lg:w-1/4">
         <FocusTimerCard />
       </div>
-      <div className="w-full min-w-0 lg:w-1/2">
+      <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-6 lg:w-1/2">
         <DailyLogCard />
+        <DoneLogCard />
       </div>
     </section>
   )
