@@ -23,6 +23,11 @@ export function fromIso(iso: string, days = 0): Date {
   return new Date(y, m - 1, d + days)
 }
 
+// 'Saturday, November 28, 2026', for a card header.
+export function formatLongDate(iso: string): string {
+  return fromIso(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+}
+
 // 'Nov 5' for a day in `currentYear`, 'Nov 5, 2027' for any other, for a task's due date.
 export function formatDueDate(iso: string, currentYear: number): string {
   const date = fromIso(iso)
