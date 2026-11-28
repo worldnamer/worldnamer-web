@@ -177,3 +177,111 @@ it('a line saved with Enter and then left sends one POST', async () => {
 
   expect(posts).toBe(1)
 })
+
+it('an edited line shows its new text after a reload, in the same place', async () => {
+  server.use(...doneLogHandlers({ '2026-11-28': ['Reviewed PR', 'Other'] }))
+  const user = userEvent.setup()
+  const { unmount } = renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Edit Reviewed PR' }))
+  const box = screen.getByRole('textbox', { name: 'Done log line' })
+  await user.clear(box)
+  await user.type(box, 'Reviewed the spec{Enter}')
+  await screen.findByRole('button', { name: 'Edit Reviewed the spec' })
+  unmount()
+
+  queryClient.clear()
+  renderCard()
+
+  const list = await screen.findByRole('list', { name: 'Done Log lines' })
+  await waitFor(() =>
+    expect(within(list).getAllByRole('button', { name: /^Edit / }).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Edit Reviewed the spec',
+      'Edit Other',
+    ]),
+  )
+})
+
+it('Escape restores the saved text, and a save with unchanged or blank text sends nothing', async () => {
+  let patches = 0
+  server.use(
+    http.patch(`${API_BASE}/done_log_entries/:id`, () => {
+      patches += 1
+      return HttpResponse.json(errorBody('internal_error', 'Boom.'), { status: 500 })
+    }),
+    ...doneLogHandlers({ '2026-11-28': ['First'] }),
+  )
+  const user = userEvent.setup()
+  renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Edit First' }))
+  await user.type(await screen.findByRole('textbox', { name: 'Done log line' }), 'xyz')
+  await user.keyboard('{Escape}')
+  const afterEscape = await screen.findByRole('button', { name: 'Edit First' })
+  expect(afterEscape.textContent).toBe('First')
+
+  await user.click(afterEscape)
+  await screen.findByRole('textbox', { name: 'Done log line' })
+  await user.keyboard('{Enter}')
+  await screen.findByRole('button', { name: 'Edit First' })
+
+  await user.click(screen.getByRole('button', { name: 'Edit First' }))
+  const box = await screen.findByRole('textbox', { name: 'Done log line' })
+  await user.clear(box)
+  await user.type(box, '{Enter}')
+  const afterBlank = await screen.findByRole('button', { name: 'Edit First' })
+  expect(afterBlank.textContent).toBe('First')
+
+  expect(patches).toBe(0)
+})
+
+it('a refused edit shows the server\'s message and keeps the typed text, and a failed save shows the generic line', async () => {
+  server.use(...doneLogHandlers({ '2026-11-28': ['First'] }))
+  const user = userEvent.setup()
+  renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Edit First' }))
+  const box = await screen.findByRole('textbox', { name: 'Done log line' })
+  await user.clear(box)
+  await user.type(box, `${'a'.repeat(201)}{Enter}`)
+
+  const refused = await screen.findByRole('alert')
+  expect(refused.textContent).toBe('Text is too long (maximum is 200 characters).')
+  expect((screen.getByRole('textbox', { name: 'Done log line' }) as HTMLInputElement).value).toBe('a'.repeat(201))
+
+  server.use(
+    http.patch(`${API_BASE}/done_log_entries/:id`, () =>
+      HttpResponse.json(errorBody('internal_error', 'Boom.'), { status: 500 }),
+    ),
+  )
+  const retry = screen.getByRole('textbox', { name: 'Done log line' })
+  await user.clear(retry)
+  await user.type(retry, 'Bread{Enter}')
+
+  const failed = await screen.findByRole('alert')
+  expect(failed.textContent).toBe("Couldn't save the line. Try again.")
+  expect((screen.getByRole('textbox', { name: 'Done log line' }) as HTMLInputElement).value).toBe('Bread')
+})
+
+it('an edit answered 404 shows no error and fetches the day again', async () => {
+  let gets = 0
+  server.use(
+    http.get(`${API_BASE}/done_log_entries`, () => {
+      gets += 1
+      return HttpResponse.json({ done_log_entries: [{ id: 1, text: 'First' }] })
+    }),
+    http.patch(`${API_BASE}/done_log_entries/:id`, () =>
+      HttpResponse.json(errorBody('not_found', 'Not found.'), { status: 404 }),
+    ),
+  )
+  const user = userEvent.setup()
+  renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Edit First' }))
+  const box = await screen.findByRole('textbox', { name: 'Done log line' })
+  await user.clear(box)
+  await user.type(box, 'Changed{Enter}')
+
+  await waitFor(() => expect(gets).toBe(2))
+  expect(screen.queryByRole('alert')).toBeNull()
+})

@@ -58,7 +58,7 @@ export function DoneLogLines({ date, onError }: { date: string; onError: (messag
   return (
     <ul aria-label="Done Log lines" className="grid gap-1">
       {data.map((entry) => (
-        <DoneLogLine key={entry.id} entry={entry} date={date} />
+        <DoneLogLine key={entry.id} entry={entry} date={date} onError={onError} />
       ))}
       {drafting ? (
         <li className="flex items-center">
