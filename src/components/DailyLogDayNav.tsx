@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatDueDate, fromIso, toIso } from '@/lib/isoDate';
 
 /**
@@ -15,6 +18,14 @@ export function DailyLogDayNav({
   today: string;
   onSelect: (iso: string) => void;
 }) {
+  const [picking, setPicking] = useState(false);
+  const shown = formatDueDate(selected, Number(today.slice(0, 4)));
+
+  function pickDay(day: Date) {
+    setPicking(false);
+    onSelect(toIso(day));
+  }
+
   return (
     <div className="flex items-center gap-1">
       <Button
@@ -25,9 +36,32 @@ export function DailyLogDayNav({
       >
         <ChevronLeftIcon />
       </Button>
-      <time dateTime={selected} className="text-sm text-muted-foreground">
-        {formatDueDate(selected, Number(today.slice(0, 4)))}
-      </time>
+      {/* The date opens a calendar that shows the selected day's month. */}
+      <Popover open={picking} onOpenChange={setPicking}>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="sm" aria-label={`Choose a day, ${shown}`}>
+            <time dateTime={selected} className="text-sm text-muted-foreground">
+              {shown}
+            </time>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label={`Choose a day, ${shown}`}
+          align="end"
+          className="w-auto p-0"
+          onOpenAutoFocus={(event) => event.preventDefault()}
+        >
+          <Calendar
+            mode="single"
+            required
+            selected={fromIso(selected)}
+            defaultMonth={fromIso(selected)}
+            disabled={{ after: fromIso(today) }}
+            onSelect={pickDay}
+            autoFocus
+          />
+        </PopoverContent>
+      </Popover>
       <Button
         variant="ghost"
         size="icon-sm"

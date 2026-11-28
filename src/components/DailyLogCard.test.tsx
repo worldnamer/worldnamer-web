@@ -100,3 +100,20 @@ it('moves forward again to today, where Next day is disabled', async () => {
   )
   expect(within(region).getByRole('button', { name: 'Next day' })).toBeDisabled()
 })
+
+it("moves the card to the day picked, showing that day's saved answers", async () => {
+  server.use(...dailyLogsHandlers({ '2026-11-26': { plans: 'Picked day.' } }))
+  renderCard()
+  const user = userEvent.setup()
+
+  await user.click(screen.getByRole('button', { name: 'Choose a day, Nov 28' }))
+  await user.click(screen.getByRole('button', { name: /^(Today, )?Thursday, November 26th, 2026/ }))
+
+  await waitFor(() => expect(screen.getByText('Nov 26')).toBeTruthy())
+  await waitFor(() =>
+    expect(
+      (screen.getByRole('textbox', { name: 'Some things I plan to accomplish today are...' }) as HTMLTextAreaElement)
+        .value,
+    ).toBe('Picked day.'),
+  )
+})
