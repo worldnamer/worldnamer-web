@@ -1,4 +1,4 @@
-// The logged-in home: the Today card, the focus timer, Habits and Tasks, in page order.
+// The logged-in home: the Today card, Habits and Tasks, in page order.
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
@@ -21,7 +21,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('puts the focus timer after Today and before Habits and Tasks in the page', async () => {
+it('puts Today before Habits and Tasks in the page', async () => {
   server.use(...habitsHandlers([{ id: 1, name: 'Stretch' }]), ...taskListsHandlers([{ id: 1, name: 'Chores' }]), ...googleCalendarHandlers('connected', []))
   render(
     <QueryClientProvider client={queryClient}>
@@ -33,8 +33,23 @@ it('puts the focus timer after Today and before Habits and Tasks in the page', a
   await screen.findByText('Stretch')
   await screen.findByRole('button', { name: 'Chores' })
 
-  const order = ['Today', 'Focus timer', 'Habits', 'Tasks'].map((name) => screen.getByRole('region', { name }))
+  const order = ['Today', 'Habits', 'Tasks'].map((name) => screen.getByRole('region', { name }))
   for (let i = 0; i < order.length - 1; i++) {
     expect(order[i].compareDocumentPosition(order[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   }
+})
+
+it('leaves the focus timer off the home page', async () => {
+  server.use(...habitsHandlers([{ id: 1, name: 'Stretch' }]), ...taskListsHandlers([{ id: 1, name: 'Chores' }]), ...googleCalendarHandlers('connected', []))
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <LoggedInHome />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  await screen.findByText('Stretch')
+  await screen.findByRole('button', { name: 'Chores' })
+
+  expect(screen.queryByRole('region', { name: 'Focus timer' })).toBeNull()
 })
