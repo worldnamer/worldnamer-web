@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { DailyLogDayNav } from '@/components/DailyLogDayNav'
 import { DoneLogLines } from '@/components/DoneLogLines'
-import { formatDueDate, toIso } from '@/lib/isoDate'
+import { toIso } from '@/lib/isoDate'
 
 // The Done Log card. It opens on today, which is read once when the card mounts, so a page left open past midnight
-// keeps the day it loaded on. Each line is one day's entry, listed oldest first.
+// keeps the day it loaded on. The day controls move the card to earlier days, never to a future one. Each line is one
+// day's entry, listed oldest first.
 export function DoneLogCard() {
   const [today] = useState(() => toIso(new Date()))
+  const [selected, setSelected] = useState(today)
   // Set when a line cannot be added; cleared as the next add starts.
   const [error, setError] = useState<string | null>(null)
 
@@ -15,9 +18,7 @@ export function DoneLogCard() {
         <h2 id="done-log-heading" className="font-display text-xl tracking-wide">
           Done Log
         </h2>
-        <time dateTime={today} className="text-sm text-muted-foreground">
-          {formatDueDate(today, Number(today.slice(0, 4)))}
-        </time>
+        <DailyLogDayNav selected={selected} today={today} onSelect={setSelected} />
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -25,7 +26,7 @@ export function DoneLogCard() {
         </p>
       )}
       <div className="py-3">
-        <DoneLogLines date={today} onError={setError} />
+        <DoneLogLines key={selected} date={selected} onError={setError} />
       </div>
     </section>
   )
