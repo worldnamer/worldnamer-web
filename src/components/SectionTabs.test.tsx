@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setSessionFlag } from '@/auth/sessionFlag'
@@ -97,6 +97,18 @@ describe('section tabs', () => {
     const link = screen.getByRole('link', { name: 'YouTube' })
     expect(tabs).toContainElement(link)
     expect(link).toHaveAttribute('href', '/youtube')
+  })
+
+  it('links Work as the last section tab', async () => {
+    setSessionFlag()
+    server.use(refreshHandler)
+    renderLayout('/resume')
+
+    const tabs = await screen.findByRole('navigation', { name: 'Sections' })
+    const links = within(tabs).getAllByRole('link')
+    const last = links[links.length - 1]
+    expect(last).toHaveAccessibleName('Work')
+    expect(last).toHaveAttribute('href', '/work')
   })
 
   it('is absent when logged out', () => {
