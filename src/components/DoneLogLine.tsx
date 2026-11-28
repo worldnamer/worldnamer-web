@@ -11,15 +11,21 @@ import { cn } from '@/lib/utils'
 
 // One line of the Done Log. The text is a button; clicking it swaps in a text box to edit the line in place, with the
 // same Enter, blur and Escape behaviour as a task's text. The delete icon appears on hover where the device can hover.
-// The edit's open state lives here, in the line, and `onError` sets the card's error line.
+// The edit's open state lives here, in the line, and `onError` sets the card's error line. Deleting is asked for by the
+// card, which owns the confirm dialog: `onAskToDelete` gets the line and the button that was pressed, and `deleting`
+// disables the button while the delete is in flight.
 export function DoneLogLine({
   entry,
   date,
   onError,
+  onAskToDelete,
+  deleting,
 }: {
   entry: DoneLogEntry
   date: string
   onError: (message: string | null) => void
+  onAskToDelete: (entry: DoneLogEntry, button: HTMLElement) => void
+  deleting: boolean
 }) {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
@@ -104,6 +110,8 @@ export function DoneLogLine({
         size="icon-sm"
         className={cn('text-muted-foreground hover:text-foreground', revealOnHover)}
         aria-label={`Delete ${entry.text}`}
+        disabled={deleting}
+        onClick={(event) => onAskToDelete(entry, event.currentTarget)}
       >
         <Trash2Icon />
       </Button>

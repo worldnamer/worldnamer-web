@@ -285,3 +285,120 @@ it('an edit answered 404 shows no error and fetches the day again', async () => 
   await waitFor(() => expect(gets).toBe(2))
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+it('a confirmed delete removes the line, and it stays removed after a reload', async () => {
+  server.use(...doneLogHandlers({ '2026-11-28': ['Keep', 'Reviewed PR', 'Also keep'] }))
+  const user = userEvent.setup()
+  const { unmount } = renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Delete Reviewed PR' }))
+  expect(await screen.findByRole('alertdialog', { name: "Delete 'Reviewed PR'?" })).toBeDefined()
+  await user.click(screen.getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Reviewed PR' })).toBeNull())
+  unmount()
+
+  queryClient.clear()
+  renderCard()
+
+  const list = await screen.findByRole('list', { name: 'Done Log lines' })
+  await waitFor(() =>
+    expect(within(list).getAllByRole('button', { name: /^Edit / }).map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Edit Keep',
+      'Edit Also keep',
+    ]),
+  )
+})
+
+it("each line's delete icon carries the hover-reveal classes inside a group row", async () => {
+  server.use(...doneLogHandlers({ '2026-11-28': ['Keep'] }))
+  renderCard()
+
+  const button = await screen.findByRole('button', { name: 'Delete Keep' })
+  expect(button).toHaveClass('can-hover:opacity-0', 'group-hover:opacity-100', 'group-focus-within:opacity-100', 'focus-visible:opacity-100')
+  expect(button.closest('li')).toHaveClass('group')
+})
+
+it('cancelling the confirm keeps the line and returns focus to its delete icon', async () => {
+  server.use(...doneLogHandlers({ '2026-11-28': ['Keep'] }))
+  const user = userEvent.setup()
+  renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Delete Keep' }))
+  await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+
+  expect(await screen.findByRole('button', { name: 'Edit Keep' })).toBeDefined()
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Delete Keep' })).toHaveFocus())
+})
+
+it('a failed delete keeps the line, re-enables its icon and shows the message', async () => {
+  server.use(
+    http.delete(`${API_BASE}/done_log_entries/:id`, () =>
+      HttpResponse.json(errorBody('internal_error', 'Boom.'), { status: 500 }),
+    ),
+    ...doneLogHandlers({ '2026-11-28': ['Keep'] }),
+  )
+  const user = userEvent.setup()
+  renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Delete Keep' }))
+  await user.click(await screen.findByRole('button', { name: 'Delete' }))
+
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toBe("Couldn't delete 'Keep'. Try again.")
+  expect(screen.getByRole('button', { name: 'Edit Keep' })).toBeDefined()
+  expect(await screen.findByRole('button', { name: 'Delete Keep' })).toBeEnabled()
+})
+
+it('a delete answered 404 removes the line with no error and fetches the day again', async () => {
+  let gone = false
+  let gets = 0
+  server.use(
+    http.get(`${API_BASE}/done_log_entries`, () => {
+      gets += 1
+      return HttpResponse.json({ done_log_entries: gone ? [] : [{ id: 1, text: 'Keep' }] })
+    }),
+    http.delete(`${API_BASE}/done_log_entries/:id`, () => {
+      gone = true
+      return HttpResponse.json(errorBody('not_found', 'Not found.'), { status: 404 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Delete Keep' }))
+  await user.click(await screen.findByRole('button', { name: 'Delete' }))
+
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Keep' })).toBeNull())
+  await waitFor(() => expect(gets).toBe(2))
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('a delete in flight disables its icon, so a second click sends nothing', async () => {
+  let release!: () => void
+  const gate = new Promise<void>((r) => {
+    release = () => r()
+  })
+  let deletes = 0
+  server.use(
+    http.delete(`${API_BASE}/done_log_entries/:id`, async () => {
+      deletes += 1
+      await gate
+      return new HttpResponse(null, { status: 204 })
+    }),
+    ...doneLogHandlers({ '2026-11-28': ['Keep'] }),
+  )
+  const user = userEvent.setup()
+  renderCard()
+
+  await user.click(await screen.findByRole('button', { name: 'Delete Keep' }))
+  await user.click(await screen.findByRole('button', { name: 'Delete' }))
+
+  const icon = await screen.findByRole('button', { name: 'Delete Keep' })
+  await waitFor(() => expect(icon).toBeDisabled())
+  await waitFor(() => expect(deletes).toBe(1))
+  await user.click(icon)
+  expect(deletes).toBe(1)
+
+  release()
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Keep' })).toBeNull())
+})
