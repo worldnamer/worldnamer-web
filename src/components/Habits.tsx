@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from 'lucide-react'
+import { PlusIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import {
   deleteHabit,
@@ -17,12 +17,12 @@ import {
   currentWeekStart,
   formatDayHeader,
   formatDayShort,
-  formatWeekRange,
   today,
   weekDays,
 } from '@/lib/week'
 import { DraftRow } from '@/components/HabitsDraftRow'
 import { DayCell } from '@/components/HabitsDayCell'
+import { HabitsWeekNav } from '@/components/HabitsWeekNav'
 import { useConfirmDelete } from '@/lib/useConfirmDelete'
 import { useFailedTick } from '@/lib/useFailedTick'
 import { useDraft } from '@/lib/useDraft'
@@ -47,7 +47,6 @@ export function Habits() {
     staleTime: 60_000,
   })
   const days = weekDays(weekStart)
-  const range = formatWeekRange(weekStart, Number(todayIso.slice(0, 4)))
   const { drafting, setDrafting, closeDraft, plusRef } = useDraft()
   // The extracted confirm delete hook
   const del = useConfirmDelete<Habit>(() => plusRef.current)
@@ -75,6 +74,11 @@ export function Habits() {
     setWeekStart((start) => addWeeks(start, weeks))
   }
 
+  function pickWeek(start: string) {
+    failedTick.setFailed(null)
+    setWeekStart(start)
+  }
+
   return (
     <section aria-labelledby="habits-heading" className="w-full">
       <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
@@ -82,16 +86,7 @@ export function Habits() {
           Habits
         </h2>
         <div className="flex items-center gap-2">
-          {/* A polite live region, so a screen reader reads the new range after Previous or Next. */}
-          <span id="habits-range" aria-live="polite" className="text-sm text-muted-foreground">
-            {range}
-          </span>
-          <Button variant="ghost" size="icon-sm" aria-label="Previous week" onClick={() => moveWeek(-1)}>
-            <ChevronLeftIcon />
-          </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Next week" onClick={() => moveWeek(1)}>
-            <ChevronRightIcon />
-          </Button>
+          <HabitsWeekNav weekStart={weekStart} today={todayIso} onMove={moveWeek} onPick={pickWeek} />
           <Button
             ref={plusRef}
             variant="ghost"
