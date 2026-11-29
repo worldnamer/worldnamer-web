@@ -930,20 +930,27 @@ describe('moving between weeks', () => {
   const previous = () => screen.getByRole('button', { name: 'Previous week' })
   const next = () => screen.getByRole('button', { name: 'Next week' })
   const tableNamed = (range: string) => screen.findByRole('table', { name: `Habits ${range}` })
+  const openPicker = async (user: ReturnType<typeof userEvent.setup>, range: string) => {
+    await user.click(screen.getByRole('button', { name: `Choose a week, ${range}` }))
+    return screen.findByRole('dialog', { name: `Choose a week, ${range}` })
+  }
 
-  it("shows the next week's range and ticks after Next, asking for week_start=2026-11-02", async () => {
+  it("shows the next week's range and ticks after Next, asking for week_start=2026-10-19", async () => {
     const user = userEvent.setup()
     server.use(...habitsHandlers([stretch]))
     const weeks = recordWeekStarts()
     renderHabits()
     await tableNamed('Oct 26 – Nov 1')
+    const picker = await openPicker(user, 'Oct 26 – Nov 1')
+    await user.click(within(picker).getByRole('button', { name: /^Wednesday, October 14th, 2026/ }))
+    await tableNamed('Oct 12 – Oct 18')
 
     await user.click(next())
 
-    await tableNamed('Nov 2 – Nov 8')
-    await waitFor(() => expect(checkedBoxes()).toEqual(['Stretch, Tuesday, November 3']))
-    expect(weeks).toEqual(['2026-10-26', '2026-11-02'])
-    expect(screen.getByText('Nov 2 – Nov 8')).toBeInTheDocument()
+    await tableNamed('Oct 19 – Oct 25')
+    await waitFor(() => expect(checkedBoxes()).toEqual(['Stretch, Monday, October 19']))
+    expect(weeks).toEqual(['2026-10-26', '2026-10-12', '2026-10-19'])
+    expect(screen.getByText('Oct 19 – Oct 25')).toBeInTheDocument()
   })
 
   it('does not ask again for a week it fetched moments ago when going back to it', async () => {
@@ -953,12 +960,12 @@ describe('moving between weeks', () => {
     renderHabits()
     await tableNamed('Oct 26 – Nov 1')
 
-    await user.click(next())
-    await tableNamed('Nov 2 – Nov 8')
     await user.click(previous())
+    await tableNamed('Oct 19 – Oct 25')
+    await user.click(next())
 
     await tableNamed('Oct 26 – Nov 1')
-    expect(weeks).toEqual(['2026-10-26', '2026-11-02'])
+    expect(weeks).toEqual(['2026-10-26', '2026-10-19'])
   })
 
   it('shows the year once a week reaches into a past year', async () => {
@@ -974,16 +981,47 @@ describe('moving between weeks', () => {
     await tableNamed('Dec 22 – Dec 28, 2025')
   })
 
-  it('shows the next year once a week reaches into it', async () => {
+  it('disables Next on the current week and enables it on an earlier one', async () => {
     const user = userEvent.setup()
-    vi.setSystemTime(new Date(2026, 11, 23, 12, 0))
     server.use(...habitsHandlers([stretch]))
     renderHabits()
-    await tableNamed('Dec 21 – Dec 27')
+    await tableNamed('Oct 26 – Nov 1')
+    expect(next()).toBeDisabled()
 
-    await user.click(next())
+    await user.click(previous())
 
-    await tableNamed('Dec 28 – Jan 3, 2027')
+    await tableNamed('Oct 19 – Oct 25')
+    expect(next()).toBeEnabled()
+  })
+
+  it("opens the picker on the shown week's month with its Monday selected, and disables days after today", async () => {
+    const user = userEvent.setup()
+    server.use(...habitsHandlers([stretch]))
+    renderHabits()
+    await tableNamed('Oct 26 – Nov 1')
+
+    const picker = await openPicker(user, 'Oct 26 – Nov 1')
+
+    expect(within(picker).getByRole('grid', { name: 'October 2026' })).toBeInTheDocument()
+    expect(within(picker).getByRole('button', { name: /^Monday, October 26th, 2026, selected/ })).toBeInTheDocument()
+    expect(within(picker).getByRole('button', { name: /^Friday, October 30th, 2026/ })).toBeDisabled()
+    expect(within(picker).getByRole('button', { name: /^(Today, )?Thursday, October 29th, 2026/ })).toBeEnabled()
+  })
+
+  it('picking a day shows the week that holds it, closes the picker and returns focus to the range', async () => {
+    const user = userEvent.setup()
+    server.use(...habitsHandlers([stretch]))
+    const weeks = recordWeekStarts()
+    renderHabits()
+    await tableNamed('Oct 26 – Nov 1')
+    const picker = await openPicker(user, 'Oct 26 – Nov 1')
+
+    await user.click(within(picker).getByRole('button', { name: /^Saturday, October 24th, 2026/ }))
+
+    await tableNamed('Oct 19 – Oct 25')
+    expect(weeks).toEqual(['2026-10-26', '2026-10-19'])
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Choose a week, Oct 19 – Oct 25' })).toHaveFocus())
   })
 
   it("sends a past week's date when a box is ticked there, and the tick stays without a refetch", async () => {
@@ -1019,7 +1057,7 @@ describe('moving between weeks', () => {
     const held = new Promise<void>((resolve) => (release = resolve))
     server.use(
       http.get(`${API_BASE}/habits`, async ({ request }) => {
-        if (new URL(request.url).searchParams.get('week_start') === '2026-11-02') await held
+        if (new URL(request.url).searchParams.get('week_start') === '2026-10-19') await held
       }),
       ...habitsHandlers([stretch]),
     )
@@ -1028,9 +1066,9 @@ describe('moving between weeks', () => {
     expect(table).toHaveAttribute('aria-busy', 'false')
     expect(screen.getAllByRole('checkbox').every((input) => !(input as HTMLInputElement).disabled)).toBe(true)
 
-    await user.click(next())
+    await user.click(previous())
 
-    expect(await tableNamed('Nov 2 – Nov 8')).toHaveAttribute('aria-busy', 'true')
+    expect(await tableNamed('Oct 19 – Oct 25')).toHaveAttribute('aria-busy', 'true')
     expect(screen.getAllByRole('checkbox')).toHaveLength(7)
     expect(screen.getAllByRole('checkbox').every((input) => (input as HTMLInputElement).disabled)).toBe(true)
     release()
@@ -1046,7 +1084,7 @@ describe('moving between weeks', () => {
     expect(screen.getByText('Oct 26 – Nov 1')).toHaveAttribute('aria-live', 'polite')
   })
 
-  it("marks no column as today's after Next or Previous, and marks it again on coming back", async () => {
+  it("marks no column as today's after Previous, and marks it again on coming back", async () => {
     const user = userEvent.setup()
     server.use(...habitsHandlers([stretch]))
     renderHabits()
@@ -1054,12 +1092,6 @@ describe('moving between weeks', () => {
     const current = () => screen.getAllByRole('columnheader').filter((header) => header.hasAttribute('aria-current'))
     const highlighted = () => document.querySelectorAll(`.${CSS.escape(todayClass)}`)
 
-    await user.click(next())
-    await tableNamed('Nov 2 – Nov 8')
-    expect(current()).toEqual([])
-    expect(highlighted()).toHaveLength(0)
-
-    await user.click(previous())
     await user.click(previous())
     await tableNamed('Oct 19 – Oct 25')
     expect(current()).toEqual([])
@@ -1081,10 +1113,10 @@ describe('moving between weeks', () => {
 
     await user.click(box('Stretch, Friday, October 30'))
     await screen.findByRole('alert')
-    await user.click(next())
+    await user.click(previous())
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    await user.click(previous())
+    await user.click(next())
     await tableNamed('Oct 26 – Nov 1')
     expect(box('Stretch, Friday, October 30').closest('td')).not.toHaveClass('outline-destructive')
   })
