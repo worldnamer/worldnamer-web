@@ -52,10 +52,6 @@ export const resume = {
     "Whether through code, architecture, or mentorship, my focus is on building systems that improve people's lives. **I use tech to empower people.**",
   ],
   timeline: [
-    {
-      kind: 'status',
-      text: 'Currently #openToWork, looking for new opportunities to empower people through technology.',
-    },
     // Leaving Descartes Aljex
     {
       kind: 'milestone',
@@ -369,5 +365,5 @@ export const resume = {
       start: '1996',
       end: '1998',
     },
-  ] satisfies TimelineEvent[],
+  ] as TimelineEvent[],
 }

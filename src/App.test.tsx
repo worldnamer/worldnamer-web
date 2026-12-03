@@ -36,7 +36,7 @@ describe('navigation', () => {
     renderApp('/resume')
 
     expect(screen.getByRole('heading', { name: 'John LeBoeuf-Little' })).toBeInTheDocument()
-    expect(screen.getByText(/openToWork/)).toBeInTheDocument()
+    expect(screen.queryByText(/openToWork/)).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Site Reliability Engineer' })).toBeInTheDocument()
     expect(screen.getByText(/Aljex is acquired by Descartes Systems Group/)).toBeInTheDocument()
     expect(screen.getByText(/Phone: available on request/)).toBeInTheDocument()

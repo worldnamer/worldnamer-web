@@ -19,7 +19,8 @@ describe('Dossier', () => {
     expect(screen.getByText(resume.name)).toBeInTheDocument()
     expect(screen.getByText('Engineering Manager')).toBeInTheDocument()
     expect(screen.getByText(resume.mission)).toBeInTheDocument()
-    expect(screen.getByText(/#openToWork/)).toBeInTheDocument()
+    expect(screen.queryByText(/openToWork/)).not.toBeInTheDocument()
+    expect(screen.getByText(/DOSSIER · ACTIVE/)).toBeInTheDocument()
   })
 
   it('keeps the phone number redacted', () => {
