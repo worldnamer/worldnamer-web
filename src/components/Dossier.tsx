@@ -77,7 +77,7 @@ const eofDelay = last.delay + last.duration
 export function Dossier() {
   return (
     <section aria-label="About John" className="font-mono pl-5 text-sm sm:text-base">
-      <p className="text-muted-foreground mb-3 tracking-widest sm:mb-4">// DOSSIER · URGENT</p>
+      <p className="text-muted-foreground mb-3 tracking-widest sm:mb-4">// DOSSIER · ACTIVE</p>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 sm:gap-x-8 sm:gap-y-2.5">
         {lines.map((line, i) => {
           const { delay, duration, length } = timings[i]
