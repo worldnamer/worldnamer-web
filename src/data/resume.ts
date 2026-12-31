@@ -48,10 +48,30 @@ export const resume = {
     phone: 'available on request',
   },
   summary: [
-    "Senior engineering leader with **26 years of experience** across software development, engineering management, systems architecture, and site reliability. **I've built teams, set technical direction, and stayed close to the code.** Most recently, at Descartes Aljex, I led the migration from on-premises infrastructure to Azure-hosted Kubernetes and designed the multi-tenant architecture behind its enterprise logistics software.",
+    "Senior engineering leader with **26 years of experience** across software development, engineering management, systems architecture, and site reliability. **I've built teams, set technical direction, and stayed close to the code.** At Descartes Aljex, I led the migration from on-premises infrastructure to Azure-hosted Kubernetes and designed the multi-tenant architecture behind its enterprise logistics software.",
     "Whether through code, architecture, or mentorship, my focus is on building systems that improve people's lives. **I use tech to empower people.**",
   ],
   timeline: [
+    {
+      kind: 'role',
+      employer: 'SumUp',
+      title: 'Senior Platform Engineer',
+      tech: ['Python', 'Go', 'Terraform', 'GitHub Actions', 'AWS', 'Prometheus', 'Grafana', 'Kubernetes', 'ArgoCD'],
+      concepts: ['Infrastructure as Code', 'Observability'],
+      skills: ['Incident Response', 'DevOps'],
+      start: '2026-12',
+      end: 'present',
+      location: 'Boulder, CO',
+      summary:
+        "Joined the US Platform team to build the cloud infrastructure, tooling, and developer environments that product engineers depend on. My work connects our US efforts with SumUp's global platform organization. I'm working with infrastructure-as-code, system observability platforms, and incident response to maintain our standards for oversight. I also build self-service tools so product teams can deploy and scale their own services.",
+      bullets: [],
+    },
+    // Joining SumUp
+    {
+      kind: 'milestone',
+      date: '2026-12',
+      text: 'Looking for a position that would blend technical challenge with fantastic culture, I signed on with SumUp.',
+    },
     // Leaving Descartes Aljex
     {
       kind: 'milestone',
