@@ -76,6 +76,7 @@ export const resume = {
     {
       kind: 'milestone',
       date: '2026-09',
+      side: 'right',
       text: 'I was laid off with several others as part of a reduction in force.',
     },
     {
